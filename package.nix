@@ -46,13 +46,13 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "reactive-resume";
-  version = "6.1.0";
+  version = "6.1.2";
 
   src = fetchFromGitHub {
     owner = "amruthpillai";
     repo = "reactive-resume";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-W+/MUH6ld57vVm830V6Y0klWxLW+HaFiXs6Nyd8ft6U=";
+    hash = "sha256-HpaW21uIRos5mtvYlJEVgvKs/x3nc6JwrudPegMRSY0=";
   };
 
   # Only these projects (and their workspace deps, the trailing `...`) are
