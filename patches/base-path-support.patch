@@ -12,10 +12,10 @@ index 394fc355e..2a6e89525 100644
  	// A client's OpenID `ui_locales` (the mobile app sends its language) opens the sign-in pages in that language; the
  	// app keeps it, and a new account starts in it. Only a supported locale is passed on.
 diff --git a/apps/server/src/static/resume-card.ts b/apps/server/src/static/resume-card.ts
-index 67f5b0ef5..b7332ca7a 100644
+index fb8befaff..43b472248 100644
 --- a/apps/server/src/static/resume-card.ts
 +++ b/apps/server/src/static/resume-card.ts
-@@ -25,7 +25,7 @@ function readableAddress(username: string, slug: string, card: { isPrimary: bool
+@@ -27,7 +27,7 @@ function readableAddress(username: string, slug: string, card: { isPrimary: bool
  	return `${new URL(env.APP_ALIAS_URL ?? env.APP_URL).host}${publicResumePath({ username, slug, isPrimary: card.isPrimary })}`;
  }
  
@@ -25,10 +25,10 @@ index 67f5b0ef5..b7332ca7a 100644
  /**
   * `GET /cards/<username>/<slug>.png`: the web page's link preview, drawn in the resume's fonts and colour.
 diff --git a/apps/server/src/static/resume-page.ts b/apps/server/src/static/resume-page.ts
-index d0525eb86..09970de41 100644
+index cb7500450..42dd4a93d 100644
 --- a/apps/server/src/static/resume-page.ts
 +++ b/apps/server/src/static/resume-page.ts
-@@ -19,7 +19,9 @@ import { mistypedAppPath } from "@reactive-resume/utils/app-paths";
+@@ -20,7 +20,9 @@ import { mistypedAppPath } from "@reactive-resume/utils/app-paths";
  import { getPageLocale } from "./locale";
  import { BASE_SECURITY_HEADERS, contentSecurityPolicy } from "./web";
  
@@ -37,9 +37,9 @@ index d0525eb86..09970de41 100644
 +// The path APP_URL is served under (a sub-path install); redirects below stay inside it.
 +const basePath = () => new URL(env.APP_URL).pathname.replace(/\/+$/, "");
  
- function html(body: string, status: number, headers: Record<string, string> = {}) {
+ function html(body: string, status: number, headers: Record<string, string> = {}, script = WEB_PAGE_SCRIPT) {
  	return new Response(body, {
-@@ -122,7 +124,7 @@ export function movedResponse(
+@@ -133,7 +135,7 @@ export function movedResponse(
  	return new Response(null, {
  		status: permanent ? 301 : 302,
  		headers: {
@@ -48,7 +48,7 @@ index d0525eb86..09970de41 100644
  			"Cache-Control": "no-store",
  		},
  	});
-@@ -139,7 +141,7 @@ async function showPage(request: Request, match: ResumeMatch, trustedClient: str
+@@ -150,7 +152,7 @@ async function showPage(request: Request, match: ResumeMatch, trustedClient: str
  		if (appPath)
  			return new Response(null, {
  				status: 302,
@@ -57,7 +57,16 @@ index d0525eb86..09970de41 100644
  			});
  		return unavailableResponse(request, result.ownerResumeId);
  	}
-@@ -205,7 +207,8 @@ async function submitPassword(request: Request, match: ResumeMatch, trustedClien
+@@ -160,7 +162,7 @@ async function showPage(request: Request, match: ResumeMatch, trustedClient: str
+ 		const wrongPassword = new URL(request.url).searchParams.has("wrong-password");
+ 		// The address as the visitor reached it, so they can check the link; nothing about the owner shows yet.
+ 		const { pathname } = new URL(request.url);
+-		const address = `${options.customDomain ?? new URL(env.APP_URL).host}${pathname === "/" ? "" : pathname}`;
++		const address = `${options.customDomain ?? `${new URL(env.APP_URL).host}${basePath()}`}${pathname === "/" ? "" : pathname}`;
+ 		return html(
+ 			renderPasswordDocument({
+ 				creditUrl: origin(),
+@@ -234,7 +236,8 @@ async function submitPassword(request: Request, match: ResumeMatch, trustedClien
  		options.customDomain || "id" in match
  			? "/"
  			: publicResumePath({ slug: "", ...match, isPrimary: "primary" in match });
@@ -68,18 +77,9 @@ index d0525eb86..09970de41 100644
  	return new Response(null, { status: 303, headers: responseHeaders });
  }
 diff --git a/apps/server/src/static/web.ts b/apps/server/src/static/web.ts
-index a0387397f..40a8efe31 100644
+index 29b6eb0f4..c50651945 100644
 --- a/apps/server/src/static/web.ts
 +++ b/apps/server/src/static/web.ts
-@@ -136,7 +136,7 @@ function preloadLinks(html: string) {
-  */
- function htmlResponse(html: string, headers: Record<string, string>, template = html) {
- 	const verification = new URL(CONTEXT7_ASK_URL).searchParams.get("siteKey") ?? "";
--	const note = `<blockquote data-context7-ask="true" aria-hidden="true" class="sr-only"><h2>Search</h2><p>Page index: ${escapeHtml(new URL("/llms.txt", env.APP_URL).toString())}.</p><p>${escapeHtml(CONTEXT7_ASK_DESCRIPTION)}</p></blockquote>`;
-+	const note = `<blockquote data-context7-ask="true" aria-hidden="true" class="sr-only"><h2>Search</h2><p>Page index: ${escapeHtml(`${env.APP_URL.replace(/\/+$/, "")}/llms.txt`)}.</p><p>${escapeHtml(CONTEXT7_ASK_DESCRIPTION)}</p></blockquote>`;
- 	const body = html
- 		.replace("</head>", () => `<meta name="context7-site-verification" content="${verification}"></head>`)
- 		.replace(/<body\b[^>]*>/i, (tag) => `${tag}${note}`);
 @@ -419,7 +419,7 @@ export async function handleWebApp(request: Request, readFile: ReadWebFile = (pa
  
  	// The footer's "Templates" and old links: the gallery lives at /resume-templates. Old per-template previews stay gone.
@@ -138,10 +138,10 @@ index 76e9691b6..8b458c432 100644
  
  export function getOAuthSignInOptions(callback: unknown) {
 diff --git a/apps/web/src/features/resume/editor/write/picture-settings.tsx b/apps/web/src/features/resume/editor/write/picture-settings.tsx
-index 1f785be2c..be7ab3979 100644
+index 01764eca6..022549e1f 100644
 --- a/apps/web/src/features/resume/editor/write/picture-settings.tsx
 +++ b/apps/web/src/features/resume/editor/write/picture-settings.tsx
-@@ -344,13 +344,13 @@ type PictureValues = z.infer<typeof pictureSchema>;
+@@ -290,13 +290,13 @@ type PictureValues = z.infer<typeof pictureSchema>;
  
  function normalizePictureUrl(url: string, origin: string): string {
  	if (!url) return url;
@@ -169,33 +169,34 @@ index 45fcddcae..cfc09184f 100644
 +	return aliasUrl ?? (typeof window === "undefined" ? "" : `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, "")}`);
  }
 diff --git a/apps/web/src/features/resume/share/web-page-preview.tsx b/apps/web/src/features/resume/share/web-page-preview.tsx
-index 31f2383ab..9309e9f78 100644
+index ae6a1dcfe..e3efda8ea 100644
 --- a/apps/web/src/features/resume/share/web-page-preview.tsx
 +++ b/apps/web/src/features/resume/share/web-page-preview.tsx
-@@ -29,14 +29,14 @@ async function renderPreview(data: ResumeData, settings: PreviewSettings) {
- 		visible = structuredClone(data);
- 		removeContactDetails(visible);
+@@ -41,7 +41,7 @@ async function renderPreview(data: ResumeData, settings: PreviewSettings, fontMi
  	}
--	const page = await renderResumeWebPage({ data: visible, imageUrl: webPageImageUrl(window.location.origin) });
-+	const page = await renderResumeWebPage({ data: visible, imageUrl: webPageImageUrl(`${window.location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, "")}`) });
+ 	const page = await renderResumeWebPage({
+ 		data: visible,
+-		imageUrl: webPageImageUrl(window.location.origin),
++		imageUrl: webPageImageUrl(`${window.location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, "")}`),
+ 		fontMirrorUrl,
+ 	});
  	return renderWebPageDocument({
- 		page,
- 		messages: webPageMessages(visible.metadata.page.locale),
+@@ -50,7 +50,7 @@ async function renderPreview(data: ResumeData, settings: PreviewSettings, fontMi
  		// The preview is inert (no scripts, no requests); these only decide which controls show.
  		downloadUrl: settings.showDownloadButtons ? "#" : undefined,
  		wordDownloadUrl: settings.allowWordDownload ? "#" : undefined,
 -		creditUrl: data.metadata.web?.showCredit === false ? undefined : window.location.origin,
 +		creditUrl: data.metadata.web?.showCredit === false ? undefined : `${window.location.origin}${import.meta.env.BASE_URL}`,
- 	});
- }
- 
+ 		css: data.metadata.web?.css,
+ 		// The visitor's bar would look live here (Copy link, Download PDF); the frame names the address instead.
+ 	}).replace(
 diff --git a/apps/web/src/features/settings/ai/api-keys.tsx b/apps/web/src/features/settings/ai/api-keys.tsx
-index 59344ff55..3d28fef8c 100644
+index b0e10223d..f8974c35a 100644
 --- a/apps/web/src/features/settings/ai/api-keys.tsx
 +++ b/apps/web/src/features/settings/ai/api-keys.tsx
-@@ -214,7 +214,7 @@ const EXPIRIES: Expiry[] = [
+@@ -199,7 +199,7 @@ const EXPIRIES: Expiry[] = [
  /** A ready-to-paste MCP client entry for this instance, with the new key in its header. */
- const mcpConfig = (key: string) =>
+ export const mcpConfig = (key: string) =>
  	JSON.stringify(
 -		{ mcpServers: { "reactive-resume": { url: `${window.location.origin}/mcp`, headers: { "x-api-key": key } } } },
 +		{ mcpServers: { "reactive-resume": { url: `${window.location.origin}${import.meta.env.BASE_URL}mcp`, headers: { "x-api-key": key } } } },
@@ -203,11 +204,11 @@ index 59344ff55..3d28fef8c 100644
  		2,
  	);
 diff --git a/apps/web/src/features/settings/ai/mcp.tsx b/apps/web/src/features/settings/ai/mcp.tsx
-index 252c87367..df4b6f6b7 100644
+index 23cd8efff..779498766 100644
 --- a/apps/web/src/features/settings/ai/mcp.tsx
 +++ b/apps/web/src/features/settings/ai/mcp.tsx
-@@ -6,7 +6,7 @@ import { Swap } from "@reactive-resume/ui/components/swap";
- import { SettingsSection } from "../section";
+@@ -9,7 +9,7 @@ import { SettingsSection } from "../section";
+ import { mcpConfig } from "./api-keys";
  
  export function McpSection() {
 -	const address = `${window.location.origin}/mcp`;
@@ -275,7 +276,7 @@ index f1ba65334..0b3f1820f 100644
  		scrollRestoration: true,
  		defaultStructuralSharing: true,
 diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
-index b09752027..f6498441a 100644
+index 769fd23d1..a4a8ac0cb 100644
 --- a/apps/web/vite.config.ts
 +++ b/apps/web/vite.config.ts
 @@ -1,5 +1,5 @@
@@ -335,10 +336,10 @@ index b09752027..f6498441a 100644
  		{
  			name: "cloudflare-rocket-loader-bootstrap",
 diff --git a/packages/api/src/features/career/jobs.ts b/packages/api/src/features/career/jobs.ts
-index 524af3718..5add8f8e0 100644
+index a26b1a40b..432d979b3 100644
 --- a/packages/api/src/features/career/jobs.ts
 +++ b/packages/api/src/features/career/jobs.ts
-@@ -860,7 +860,7 @@ async function sendPendingEmail() {
+@@ -866,7 +866,7 @@ async function sendPendingEmail() {
  				to: owner.email,
  				subject: noticeText(notification.notice).title,
  				text: "You have a career update in Reactive Resume.",
@@ -361,10 +362,10 @@ index 03ba021f0..92d112e88 100644
  
  	return {
 diff --git a/packages/api/src/features/resume/web-page.ts b/packages/api/src/features/resume/web-page.ts
-index 2bdaf4c43..d87cb86c9 100644
+index 68fc25a69..dc8fdf4d1 100644
 --- a/packages/api/src/features/resume/web-page.ts
 +++ b/packages/api/src/features/resume/web-page.ts
-@@ -169,7 +169,7 @@ export async function webPagePreviewUrl(id: string, userId: string): Promise<str
+@@ -170,7 +170,7 @@ export async function webPagePreviewUrl(id: string, userId: string): Promise<str
  		eq(schema.resume.userId, userId),
  	);
  	if (!resume) return null;
@@ -387,10 +388,10 @@ index 1f083dd2a..a40a49903 100644
  
  export function inferContentType(filename: string): string {
 diff --git a/packages/auth/src/config.ts b/packages/auth/src/config.ts
-index 9aaedcb06..43830de53 100644
+index ea313ac4c..6da87c862 100644
 --- a/packages/auth/src/config.ts
 +++ b/packages/auth/src/config.ts
-@@ -698,7 +698,8 @@ const getAuthConfig = () => {
+@@ -823,7 +823,8 @@ const getAuthConfig = () => {
  
  	return betterAuth({
  		appName: "Reactive Resume",
@@ -401,10 +402,10 @@ index 9aaedcb06..43830de53 100644
  
  		database: drizzleAdapter(db, { schema, provider: "pg" }),
 diff --git a/packages/mcp/src/parity.ts b/packages/mcp/src/parity.ts
-index 4eaba62db..4e0f317ea 100644
+index 27804a8df..65a76f1c5 100644
 --- a/packages/mcp/src/parity.ts
 +++ b/packages/mcp/src/parity.ts
-@@ -440,8 +440,7 @@ export function registerParityTools(
+@@ -439,8 +439,7 @@ export function registerParityTools(
  					await (path.endsWith(".resume") ? client.resume.getById({ id }) : client.coverLetters.getById({ id }));
  					const collection = path.endsWith(".resume") ? "resumes" : "cover-letters";
  					const url = new URL(
@@ -414,7 +415,7 @@ index 4eaba62db..4e0f317ea 100644
  					);
  					if (words) for (const [key, value] of Object.entries(words)) url.searchParams.set(`words[${key}]`, value);
  					return json({ url: url.toString(), requiresAuthentication: true });
-@@ -491,13 +490,13 @@ export function registerParityTools(
+@@ -490,13 +489,13 @@ export function registerParityTools(
  		if (!meta) throw new Error(`Missing browser workflow contract: ${path}`);
  		server.registerTool(name, meta, (input) =>
  			json({
@@ -431,14 +432,18 @@ index 4eaba62db..4e0f317ea 100644
  	);
  }
 diff --git a/packages/pdf/src/forme/images.node.ts b/packages/pdf/src/forme/images.node.ts
-index a1aae469f..3fe71951a 100644
+index 4e13a4d9b..d2d8e09b4 100644
 --- a/packages/pdf/src/forme/images.node.ts
 +++ b/packages/pdf/src/forme/images.node.ts
-@@ -18,10 +18,12 @@ export function readServerImage(
+@@ -18,11 +18,15 @@ export function readServerImage(
  ): Promise<Uint8Array> {
  	if (/^data:image\/(?:png|jpeg|webp);base64,/i.test(source)) return readImageBytes(source);
- 	const url = new URL(source);
+ 	// The app stores its own pictures as root-relative paths ("/uploads/..."), which belong to the upload origin.
+-	const url = new URL(source, uploadOrigin);
++	// Under a sub-path install those paths are app-relative: they live below the prefix, the only path the proxy forwards.
 +	const prefix = uploadOrigin === undefined ? "" : new URL(uploadOrigin).pathname.replace(/\/+$/, "");
++	const appRelative = prefix && /^\/(?!\/)/.test(source) && !source.startsWith(`${prefix}/`);
++	const url = new URL(appRelative ? `${prefix}${source}` : source, uploadOrigin);
 +	const ownPath = url.pathname.startsWith(`${prefix}/`) ? url.pathname.slice(prefix.length) : url.pathname;
  	const ownPicture =
  		uploadOrigin !== undefined &&
@@ -448,7 +453,7 @@ index a1aae469f..3fe71951a 100644
  		!url.search;
  	if (
  		!/^https?:$/.test(url.protocol) ||
-@@ -31,7 +33,7 @@ export function readServerImage(
+@@ -32,7 +36,7 @@ export function readServerImage(
  	)
  		return Promise.reject(new Error("Private or invalid image URL refused"));
  	signal.throwIfAborted();
@@ -457,6 +462,19 @@ index a1aae469f..3fe71951a 100644
  	if (process.env.CLOUDFLARE === "1") return readWorkerImage(url, signal);
  	return new Promise((resolve, reject) => {
  		const request = url.protocol === "https:" ? httpsRequest : httpRequest;
+diff --git a/packages/pdf/src/html/document.ts b/packages/pdf/src/html/document.ts
+index 35d1b1fcd..32c0c4426 100644
+--- a/packages/pdf/src/html/document.ts
++++ b/packages/pdf/src/html/document.ts
+@@ -288,7 +288,7 @@ export function renderWebPageDocument({
+ 		`<header class="rr-bar" data-design="ebar">${who}<div class="rr-actions"><button type="button" class="rr-btn" data-share="${escapeHtml(messages.share)}">${icon(ICON.link)}${escapeHtml(messages.copyLink)}</button>${download}</div></header>`,
+ 		`<main id="main-content" class="rr rr-desk" data-design="canvas">${page.html}</main>`,
+ 		creditUrl
+-			? `<footer class="rr-credit"><a href="${escapeHtml(creditUrl)}">${LOGO}${escapeHtml(messages.credit)}</a><a class="rr-btn rr-secondary rr-sm" href="${escapeHtml(new URL("/auth/register", creditUrl).href)}">${escapeHtml(messages.buildResume)}</a></footer>`
++			? `<footer class="rr-credit"><a href="${escapeHtml(creditUrl)}">${LOGO}${escapeHtml(messages.credit)}</a><a class="rr-btn rr-secondary rr-sm" href="${escapeHtml(`${creditUrl.replace(/\/+$/, "")}/auth/register`)}">${escapeHtml(messages.buildResume)}</a></footer>`
+ 			: "",
+ 		`<div class="rr-toast" role="status" aria-live="polite">${escapeHtml(messages.linkCopied)}</div>`,
+ 		`<script>${WEB_PAGE_SCRIPT}</script>`,
 diff --git a/packages/ui/src/components/brand-icon.tsx b/packages/ui/src/components/brand-icon.tsx
 index 8a98dac1a..b45240f35 100644
 --- a/packages/ui/src/components/brand-icon.tsx
