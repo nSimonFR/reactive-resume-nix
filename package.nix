@@ -10,6 +10,10 @@
 #   3. turbo build --filter=web --filter=server — Vite SPA (apps/web/dist), the
 #      prerendered marketing pages (apps/web/dist-prerender) and the tsdown server
 #      bundle (apps/server/dist/index.mjs, serves the SPA statically).
+#   4. Runtime-only output, as the Docker image: `turbo prune server` + an offline
+#      `pnpm install --prod` from the same store, then only node_modules, the
+#      server bundle, the web dist and migrations/ are installed (~1.1 GiB
+#      instead of the ~2.4 GiB build workspace).
 #
 # Notes:
 # - Drizzle ORM + raw-SQL migrations (migrations/). The server self-applies them on
@@ -203,22 +207,39 @@ stdenv.mkDerivation (finalAttrs: {
   installPhase = ''
     runHook preInstall
 
-    # Ship the built workspace tree wholesale: the tsdown server bundle
-    # externalises npm deps, so node_modules (pnpm symlink farm, relative links
-    # resolve within $out) must travel with it, alongside the web dist (+ the
-    # prerendered pages) and the migrations/ folder the boot-time migrator walks
-    # up to find. apps/mobile is not installed (pnpmWorkspaces), so it stays out.
-    mkdir -p $out/share/reactive-resume/apps
-    cp -a \
-      node_modules \
-      packages \
-      tooling \
-      migrations \
-      package.json pnpm-lock.yaml pnpm-workspace.yaml \
-      $out/share/reactive-resume/
-    cp -a apps/web apps/server $out/share/reactive-resume/apps/
-    # pnpm's hoisted link to the (uninstalled, uncopied) mobile workspace project.
-    rm $out/share/reactive-resume/node_modules/.pnpm/node_modules/mobile
+    # Runtime-only tree, as the Dockerfile's runtime-deps + runtime stages ship it.
+    # The tsdown server bundle inlines the workspace packages and externalises its
+    # npm deps, so it needs the server's PRODUCTION deps only, not the build
+    # workspace (next, wrangler, turbo, vite-plus, vitest, expo, … ~2 GiB).
+    # As the Dockerfile does: `turbo prune server` writes a workspace + lockfile
+    # holding only the server and its workspace deps, then `pnpm install --prod`
+    # there, from the same offline store pnpmConfigHook unpacked. (Expo/React
+    # Native, ~360 MB, still come along as optional peers the lockfile resolved
+    # for drizzle-orm (expo-sqlite) and @better-auth/infra (react-native), as in
+    # the Docker image; the server never loads them.) Then copy only what the
+    # server reads at run time:
+    # node_modules, apps/server/{package.json,node_modules,dist},
+    # apps/web/{dist,dist-prerender} (located relative to the bundle) and
+    # migrations/ (the boot-time migrator walks up to it, so it stays at the
+    # package root).
+    pnpm exec turbo prune server --docker --out-dir "$NIX_BUILD_TOP/runtime"
+    pushd "$NIX_BUILD_TOP/runtime/json"
+    cp ../pnpm-lock.yaml .
+    pnpm install --offline --ignore-scripts --frozen-lockfile --prod
+    popd
+
+    root=$out/share/reactive-resume
+    mkdir -p $root/apps/server $root/apps/web
+    cp -a "$NIX_BUILD_TOP/runtime/json/node_modules" $root/
+    cp -a migrations package.json pnpm-lock.yaml pnpm-workspace.yaml $root/
+    cp -a "$NIX_BUILD_TOP"/runtime/json/apps/server/{package.json,node_modules} $root/apps/server/
+    cp -a apps/server/dist $root/apps/server/
+    cp -a apps/web/dist apps/web/dist-prerender $root/apps/web/
+
+    # Workspace packages (packages/*) are bundled into dist and not shipped (as in
+    # the Docker image): drop pnpm's links to them, which would dangle.
+    echo "Dropping links to unshipped workspace projects:"
+    find $root -xtype l -print -delete
 
     mkdir -p $out/bin
     cat > $out/bin/reactive-resume <<EOF
