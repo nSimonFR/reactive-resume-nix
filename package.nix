@@ -29,7 +29,6 @@
   lib,
   stdenv,
   fetchFromGitHub,
-  fetchpatch,
   nodejs_24,
   autoPatchelfHook,
   pnpmPkgs,
@@ -65,7 +64,7 @@ stdenv.mkDerivation (finalAttrs: {
     "@reactive-resume/tooling..."
   ];
 
-  # Kept per-system (ci/renovate-update.sh rewrites one slot per host), but for 6.1.0
+  # Kept per-system (ci/renovate-update.sh rewrites one slot per host), but for 6.1.0 and 6.1.2
   # both slots are the SAME value: the nixpkgs-pnpm fetcher sets
   # pnpm_config_force_ignores_platform, so the store holds every platform's native
   # bindings and pnpmConfigHook picks the host's at install time. Measured on a
@@ -85,8 +84,8 @@ stdenv.mkDerivation (finalAttrs: {
     pnpm_config_network_concurrency = "4";
     hash =
       {
-        x86_64-linux = "sha256-ykWVOY4FBScZ8r3pz1sqv67IaGt+7G5uQRf4zX47geE=";
-        aarch64-linux = "sha256-ykWVOY4FBScZ8r3pz1sqv67IaGt+7G5uQRf4zX47geE=";
+        x86_64-linux = "sha256-ZiXNdOtUGueA8pXfkEoZuW4NYtNEwyD6CdLr8SONy+Q=";
+        aarch64-linux = "sha256-ZiXNdOtUGueA8pXfkEoZuW4NYtNEwyD6CdLr8SONy+Q=";
       }
       .${stdenv.hostPlatform.system};
   };
@@ -106,13 +105,7 @@ stdenv.mkDerivation (finalAttrs: {
   # Dropped since v5: the error/not-found screen I18nProvider hunks (upstream now
   # wraps ErrorScreen itself) and the gallery thumbnail / home video / __root
   # icon hunks (covered by the Vite transform or moved back into index.html).
-  patches = [
-    (fetchpatch {
-      url = "https://github.com/reactive-resume/reactive-resume/commit/3c38165aec88b06bd60563da354eb3dc3c167f6a.patch";
-      hash = "sha256-CtNaBUhLeVOZw0Tv8PzodouSJNLGUkcqufkQUIhbX+4=";
-    })
-  ]
-  ++ lib.optionals (appBasePath != "/") [ ./patches/base-path-support.patch ];
+  patches = lib.optionals (appBasePath != "/") [ ./patches/base-path-support.patch ];
 
   # oRPC request batching (BatchLinkPlugin) embeds each sub-request's ABSOLUTE
   # URL — base path included — in the batch body. The proxy strips the prefix
@@ -220,7 +213,6 @@ stdenv.mkDerivation (finalAttrs: {
       node_modules \
       packages \
       tooling \
-      plugins \
       migrations \
       package.json pnpm-lock.yaml pnpm-workspace.yaml \
       $out/share/reactive-resume/

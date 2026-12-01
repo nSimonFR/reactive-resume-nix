@@ -19,15 +19,15 @@
 }:
 
 let
-  version = "12.16.1"; # == package.json packageManager
+  version = "12.23.0"; # == package.json packageManager
   platforms = {
     x86_64-linux = {
       arch = "linux-x64";
-      hash = "sha256-yenUX3hE0y+HF8TKx8Ua7ipzGM1Wr9leslMSWwnWvDI=";
+      hash = "sha256-iuta0rfnH8P4H1cvsxB0SfwO+Km+TkzfUdnUmSkhu1E=";
     };
     aarch64-linux = {
       arch = "linux-arm64";
-      hash = "sha256-KJWqwZ4ksX5w2EylfJNPXfzuIpLGGR/jrGJHBlhrgM0=";
+      hash = "sha256-mGgH47qvYxC3cPO9RW6/bclfRp1CxhDA30qaPX+E1Jg=";
     };
   };
   platform = platforms.${stdenvNoCC.hostPlatform.system};
