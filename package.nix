@@ -89,7 +89,7 @@ stdenv.mkDerivation (finalAttrs: {
     hash =
       {
         x86_64-linux = "sha256-O3bPoZhi5hPU5q5PlOMHRBJo2l8KHc8F0tsknRTVDsc=";
-        aarch64-linux = "sha256-ZiXNdOtUGueA8pXfkEoZuW4NYtNEwyD6CdLr8SONy+Q=";
+        aarch64-linux = "sha256-O3bPoZhi5hPU5q5PlOMHRBJo2l8KHc8F0tsknRTVDsc=";
       }
       .${stdenv.hostPlatform.system};
   };
