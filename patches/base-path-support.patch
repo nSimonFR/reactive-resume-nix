@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/http/auth.ts b/apps/server/src/http/auth.ts
-index 394fc355e..2a6e89525 100644
+index 394fc35..2a6e895 100644
 --- a/apps/server/src/http/auth.ts
 +++ b/apps/server/src/http/auth.ts
 @@ -238,7 +238,7 @@ async function resumeOAuth(request: Request) {
@@ -12,7 +12,7 @@ index 394fc355e..2a6e89525 100644
  	// A client's OpenID `ui_locales` (the mobile app sends its language) opens the sign-in pages in that language; the
  	// app keeps it, and a new account starts in it. Only a supported locale is passed on.
 diff --git a/apps/server/src/static/resume-card.ts b/apps/server/src/static/resume-card.ts
-index fb8befaff..43b472248 100644
+index fb8befa..43b4722 100644
 --- a/apps/server/src/static/resume-card.ts
 +++ b/apps/server/src/static/resume-card.ts
 @@ -27,7 +27,7 @@ function readableAddress(username: string, slug: string, card: { isPrimary: bool
@@ -25,7 +25,7 @@ index fb8befaff..43b472248 100644
  /**
   * `GET /cards/<username>/<slug>.png`: the web page's link preview, drawn in the resume's fonts and colour.
 diff --git a/apps/server/src/static/resume-page.ts b/apps/server/src/static/resume-page.ts
-index cb7500450..42dd4a93d 100644
+index cb75004..42dd4a9 100644
 --- a/apps/server/src/static/resume-page.ts
 +++ b/apps/server/src/static/resume-page.ts
 @@ -20,7 +20,9 @@ import { mistypedAppPath } from "@reactive-resume/utils/app-paths";
@@ -77,7 +77,7 @@ index cb7500450..42dd4a93d 100644
  	return new Response(null, { status: 303, headers: responseHeaders });
  }
 diff --git a/apps/server/src/static/web.ts b/apps/server/src/static/web.ts
-index 29b6eb0f4..c50651945 100644
+index 29b6eb0..c506519 100644
 --- a/apps/server/src/static/web.ts
 +++ b/apps/server/src/static/web.ts
 @@ -419,7 +419,7 @@ export async function handleWebApp(request: Request, readFile: ReadWebFile = (pa
@@ -108,7 +108,7 @@ index 29b6eb0f4..c50651945 100644
  			requested,
  			...meta,
 diff --git a/apps/web/src/features/applications/components/attachment-preview.tsx b/apps/web/src/features/applications/components/attachment-preview.tsx
-index 6a0129f4b..0a97bdaf9 100644
+index 6a0129f..0a97bda 100644
 --- a/apps/web/src/features/applications/components/attachment-preview.tsx
 +++ b/apps/web/src/features/applications/components/attachment-preview.tsx
 @@ -42,7 +42,7 @@ export function AttachmentPreview({ source, name }: AttachmentPreviewProps) {
@@ -121,7 +121,7 @@ index 6a0129f4b..0a97bdaf9 100644
  					cache: "no-store",
  					redirect: "error",
 diff --git a/apps/web/src/features/auth/redirect.ts b/apps/web/src/features/auth/redirect.ts
-index 76e9691b6..8b458c432 100644
+index 76e9691..8b458c4 100644
 --- a/apps/web/src/features/auth/redirect.ts
 +++ b/apps/web/src/features/auth/redirect.ts
 @@ -27,7 +27,11 @@ export function getAuthRedirectOptions(value: unknown) {
@@ -138,7 +138,7 @@ index 76e9691b6..8b458c432 100644
  
  export function getOAuthSignInOptions(callback: unknown) {
 diff --git a/apps/web/src/features/resume/editor/write/picture-settings.tsx b/apps/web/src/features/resume/editor/write/picture-settings.tsx
-index 01764eca6..022549e1f 100644
+index 01764ec..022549e 100644
 --- a/apps/web/src/features/resume/editor/write/picture-settings.tsx
 +++ b/apps/web/src/features/resume/editor/write/picture-settings.tsx
 @@ -290,13 +290,13 @@ type PictureValues = z.infer<typeof pictureSchema>;
@@ -158,7 +158,7 @@ index 01764eca6..022549e1f 100644
  		return url;
  	}
 diff --git a/apps/web/src/features/resume/share/use-share-origin.ts b/apps/web/src/features/resume/share/use-share-origin.ts
-index 45fcddcae..cfc09184f 100644
+index 45fcddc..cfc0918 100644
 --- a/apps/web/src/features/resume/share/use-share-origin.ts
 +++ b/apps/web/src/features/resume/share/use-share-origin.ts
 @@ -6,5 +6,5 @@ export function useShareOrigin() {
@@ -169,7 +169,7 @@ index 45fcddcae..cfc09184f 100644
 +	return aliasUrl ?? (typeof window === "undefined" ? "" : `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, "")}`);
  }
 diff --git a/apps/web/src/features/resume/share/web-page-preview.tsx b/apps/web/src/features/resume/share/web-page-preview.tsx
-index ae6a1dcfe..e3efda8ea 100644
+index 30eaf34..09bcb96 100644
 --- a/apps/web/src/features/resume/share/web-page-preview.tsx
 +++ b/apps/web/src/features/resume/share/web-page-preview.tsx
 @@ -41,7 +41,7 @@ async function renderPreview(data: ResumeData, settings: PreviewSettings, fontMi
@@ -191,7 +191,7 @@ index ae6a1dcfe..e3efda8ea 100644
  		// The visitor's bar would look live here (Copy link, Download PDF); the frame names the address instead.
  	}).replace(
 diff --git a/apps/web/src/features/settings/ai/api-keys.tsx b/apps/web/src/features/settings/ai/api-keys.tsx
-index b0e10223d..f8974c35a 100644
+index b0e1022..f8974c3 100644
 --- a/apps/web/src/features/settings/ai/api-keys.tsx
 +++ b/apps/web/src/features/settings/ai/api-keys.tsx
 @@ -199,7 +199,7 @@ const EXPIRIES: Expiry[] = [
@@ -204,7 +204,7 @@ index b0e10223d..f8974c35a 100644
  		2,
  	);
 diff --git a/apps/web/src/features/settings/ai/mcp.tsx b/apps/web/src/features/settings/ai/mcp.tsx
-index 23cd8efff..779498766 100644
+index 23cd8ef..7794987 100644
 --- a/apps/web/src/features/settings/ai/mcp.tsx
 +++ b/apps/web/src/features/settings/ai/mcp.tsx
 @@ -9,7 +9,7 @@ import { SettingsSection } from "../section";
@@ -217,7 +217,7 @@ index 23cd8efff..779498766 100644
  	const [, copy] = useCopyToClipboard();
  
 diff --git a/apps/web/src/libs/auth/client.ts b/apps/web/src/libs/auth/client.ts
-index e2107b8d5..6c8fa1104 100644
+index e2107b8..6c8fa11 100644
 --- a/apps/web/src/libs/auth/client.ts
 +++ b/apps/web/src/libs/auth/client.ts
 @@ -16,6 +16,7 @@ import { getAccountId } from "./account-scope";
@@ -238,7 +238,7 @@ index e2107b8d5..6c8fa1104 100644
  		}),
  		oauthProviderClient(),
 diff --git a/apps/web/src/libs/orpc/client.ts b/apps/web/src/libs/orpc/client.ts
-index 2ec0b4d5d..85a98d93a 100644
+index 2ec0b4d..85a98d9 100644
 --- a/apps/web/src/libs/orpc/client.ts
 +++ b/apps/web/src/libs/orpc/client.ts
 @@ -26,7 +26,7 @@ export type ClientContext = {
@@ -251,7 +251,7 @@ index 2ec0b4d5d..85a98d93a 100644
  const headers = ({ context }: { context: ClientContext }) => ({
  	...(context.accountId ? { "x-account-id": context.accountId } : {}),
 diff --git a/apps/web/src/libs/orpc/fetch.ts b/apps/web/src/libs/orpc/fetch.ts
-index ff1084a99..813f7beed 100644
+index ff1084a..813f7be 100644
 --- a/apps/web/src/libs/orpc/fetch.ts
 +++ b/apps/web/src/libs/orpc/fetch.ts
 @@ -40,7 +40,7 @@ export async function rpcFetch(
@@ -264,7 +264,7 @@ index ff1084a99..813f7beed 100644
  		credentials: "include",
  		signal: request.signal,
 diff --git a/apps/web/src/router.tsx b/apps/web/src/router.tsx
-index f1ba65334..0b3f1820f 100644
+index f1ba653..0b3f182 100644
 --- a/apps/web/src/router.tsx
 +++ b/apps/web/src/router.tsx
 @@ -30,6 +30,7 @@ export const getRouter = async () => {
@@ -276,7 +276,7 @@ index f1ba65334..0b3f1820f 100644
  		scrollRestoration: true,
  		defaultStructuralSharing: true,
 diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
-index 769fd23d1..a4a8ac0cb 100644
+index d05756e..9bbce4f 100644
 --- a/apps/web/vite.config.ts
 +++ b/apps/web/vite.config.ts
 @@ -1,5 +1,5 @@
@@ -324,10 +324,10 @@ index 769fd23d1..a4a8ac0cb 100644
 +
  export default defineConfig({
 +	base,
- 	envDir: workspaceRoot,
- 
- 	resolve: {
-@@ -230,6 +254,7 @@ export default defineConfig({
+ 	run: {
+ 		tasks: {
+ 			bundle: {
+@@ -253,6 +277,7 @@ export default defineConfig({
  	},
  
  	plugins: [
@@ -336,7 +336,7 @@ index 769fd23d1..a4a8ac0cb 100644
  		{
  			name: "cloudflare-rocket-loader-bootstrap",
 diff --git a/packages/api/src/features/career/jobs.ts b/packages/api/src/features/career/jobs.ts
-index a26b1a40b..432d979b3 100644
+index a26b1a4..432d979 100644
 --- a/packages/api/src/features/career/jobs.ts
 +++ b/packages/api/src/features/career/jobs.ts
 @@ -866,7 +866,7 @@ async function sendPendingEmail() {
@@ -349,7 +349,7 @@ index a26b1a40b..432d979b3 100644
  			});
  			if (!sent) throw new Error("SMTP unavailable");
 diff --git a/packages/api/src/features/resume/pdf-download-url.ts b/packages/api/src/features/resume/pdf-download-url.ts
-index 03ba021f0..92d112e88 100644
+index 03ba021..92d112e 100644
 --- a/packages/api/src/features/resume/pdf-download-url.ts
 +++ b/packages/api/src/features/resume/pdf-download-url.ts
 @@ -76,7 +76,7 @@ export function createResumePdfDownloadUrl({ resumeId, userId, now = new Date()
@@ -362,7 +362,7 @@ index 03ba021f0..92d112e88 100644
  
  	return {
 diff --git a/packages/api/src/features/resume/web-page.ts b/packages/api/src/features/resume/web-page.ts
-index 68fc25a69..dc8fdf4d1 100644
+index 68fc25a..dc8fdf4 100644
 --- a/packages/api/src/features/resume/web-page.ts
 +++ b/packages/api/src/features/resume/web-page.ts
 @@ -170,7 +170,7 @@ export async function webPagePreviewUrl(id: string, userId: string): Promise<str
@@ -375,7 +375,7 @@ index 68fc25a69..dc8fdf4d1 100644
  	return url.href;
  }
 diff --git a/packages/api/src/features/storage/service.ts b/packages/api/src/features/storage/service.ts
-index 1f083dd2a..a40a49903 100644
+index 1f083dd..a40a499 100644
 --- a/packages/api/src/features/storage/service.ts
 +++ b/packages/api/src/features/storage/service.ts
 @@ -82,7 +82,7 @@ function buildFileKey(userId: string, contentType: string): string {
@@ -388,7 +388,7 @@ index 1f083dd2a..a40a49903 100644
  
  export function inferContentType(filename: string): string {
 diff --git a/packages/auth/src/config.ts b/packages/auth/src/config.ts
-index ea313ac4c..6da87c862 100644
+index ea313ac..6da87c8 100644
 --- a/packages/auth/src/config.ts
 +++ b/packages/auth/src/config.ts
 @@ -823,7 +823,8 @@ const getAuthConfig = () => {
@@ -402,7 +402,7 @@ index ea313ac4c..6da87c862 100644
  
  		database: drizzleAdapter(db, { schema, provider: "pg" }),
 diff --git a/packages/mcp/src/parity.ts b/packages/mcp/src/parity.ts
-index 27804a8df..65a76f1c5 100644
+index 27804a8..65a76f1 100644
 --- a/packages/mcp/src/parity.ts
 +++ b/packages/mcp/src/parity.ts
 @@ -439,8 +439,7 @@ export function registerParityTools(
@@ -432,7 +432,7 @@ index 27804a8df..65a76f1c5 100644
  	);
  }
 diff --git a/packages/pdf/src/forme/images.node.ts b/packages/pdf/src/forme/images.node.ts
-index 4e13a4d9b..d2d8e09b4 100644
+index 4e13a4d..d2d8e09 100644
 --- a/packages/pdf/src/forme/images.node.ts
 +++ b/packages/pdf/src/forme/images.node.ts
 @@ -18,11 +18,15 @@ export function readServerImage(
@@ -463,7 +463,7 @@ index 4e13a4d9b..d2d8e09b4 100644
  	return new Promise((resolve, reject) => {
  		const request = url.protocol === "https:" ? httpsRequest : httpRequest;
 diff --git a/packages/pdf/src/html/document.ts b/packages/pdf/src/html/document.ts
-index 35d1b1fcd..32c0c4426 100644
+index 35d1b1f..32c0c44 100644
 --- a/packages/pdf/src/html/document.ts
 +++ b/packages/pdf/src/html/document.ts
 @@ -288,7 +288,7 @@ export function renderWebPageDocument({
@@ -476,7 +476,7 @@ index 35d1b1fcd..32c0c4426 100644
  		`<div class="rr-toast" role="status" aria-live="polite">${escapeHtml(messages.linkCopied)}</div>`,
  		`<script>${WEB_PAGE_SCRIPT}</script>`,
 diff --git a/packages/ui/src/components/brand-icon.tsx b/packages/ui/src/components/brand-icon.tsx
-index 8a98dac1a..b45240f35 100644
+index 8a98dac..b45240f 100644
 --- a/packages/ui/src/components/brand-icon.tsx
 +++ b/packages/ui/src/components/brand-icon.tsx
 @@ -8,13 +8,13 @@ export function BrandIcon({ variant = "logo", className, ...props }: Props) {
@@ -496,7 +496,7 @@ index 8a98dac1a..b45240f35 100644
  				className={cn("block size-12 dark:hidden", className)}
  				{...props}
 diff --git a/packages/utils/src/http.ts b/packages/utils/src/http.ts
-index 20439d877..1e1f35652 100644
+index 20439d8..1e1f356 100644
 --- a/packages/utils/src/http.ts
 +++ b/packages/utils/src/http.ts
 @@ -83,12 +83,14 @@ export const isNetworkError = (error: unknown) => error instanceof TypeError &&
