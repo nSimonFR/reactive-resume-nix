@@ -1,19 +1,20 @@
 # Reactive Resume (rxresu.me) v6 — native build from source.
 #
-# v6 is a pnpm@12 + turbo monorepo (apps/{web,server,mobile} + ~17 workspace
+# v6 is a pnpm@12 + Vite+ monorepo (apps/{web,server,mobile} + ~17 workspace
 # packages). The upstream install path is Docker-only; this builds it the Nix way:
 #   1. fetchPnpmDeps — fixed-output derivation fetching the pnpm store, limited to
 #      the projects the web + server build needs (pnpmWorkspaces; the Expo mobile
 #      app and its React Native tree are left out, as the Dockerfile's
-#      `turbo prune web server` does).
+#      filtered install does).
 #   2. pnpmConfigHook — offline `pnpm install --frozen-lockfile` from that store.
-#   3. turbo build --filter=web --filter=server — Vite SPA (apps/web/dist), the
+#   3. vp run --filter web --filter server bundle (Vite Task; turbo is gone
+#      since 6.1.3) — Vite SPA (apps/web/dist), the
 #      prerendered marketing pages (apps/web/dist-prerender) and the tsdown server
 #      bundle (apps/server/dist/index.mjs, serves the SPA statically).
-#   4. Runtime-only output, as the Docker image: `turbo prune server` + an offline
-#      `pnpm install --prod` from the same store, then only node_modules, the
-#      server bundle, the web dist and migrations/ are installed (~1.1 GiB
-#      instead of the ~2.4 GiB build workspace).
+#   4. Runtime-only output, as the Docker image: an offline
+#      `pnpm --filter server deploy --prod` from the same store, then only its
+#      node_modules, the server bundle, the web dist and migrations/ are
+#      installed (instead of the ~2.4 GiB build workspace).
 #
 # Notes:
 # - Drizzle ORM + raw-SQL migrations (migrations/). The server self-applies them on
@@ -60,7 +61,7 @@ stdenv.mkDerivation (finalAttrs: {
 
   # Only these projects (and their workspace deps, the trailing `...`) are
   # installed, in the FOD and again by pnpmConfigHook. The root project carries
-  # turbo + vite-plus; tooling runs web's `capture:build` prebuild step.
+  # vite-plus; tooling runs web's `capture:build` prebuild step.
   pnpmWorkspaces = [
     "reactive-resume"
     "web..."
@@ -129,6 +130,12 @@ stdenv.mkDerivation (finalAttrs: {
       --replace-fail 'groups: [{ condition: () => true, context: {} }]' \
                      'groups: [{ condition: () => false, context: {} }]'
 
+    # Vite Task (vp run) passes a task only its declared env plus a default
+    # allowlist, so `vp build` would never see APP_BASE_PATH (→ base "/").
+    # Declare it on web's bundle task (it changes the output, so tracked env).
+    substituteInPlace apps/web/vite.config.ts \
+      --replace-fail 'env: ["NODE_ENV"],' 'env: ["NODE_ENV", "APP_BASE_PATH"],'
+
     # Social sign-in hands Better Auth an app-relative callbackURL, which it
     # resolves against the origin: after SSO the browser landed on /dashboard
     # (404) instead of ${appBasePath}dashboard. Same for the auth error page.
@@ -159,7 +166,7 @@ stdenv.mkDerivation (finalAttrs: {
     autoPatchelfHook
   ];
 
-  # Prebuilt ELF executables shipped in npm packages (esbuild, turbo) expect an
+  # Prebuilt ELF executables shipped in npm packages (esbuild) expect an
   # FHS loader the sandbox lacks; patch them before anything runs them. Only
   # executables: the shared-object .node addons are loaded by node and fine as-is.
   # (preBuild, not postConfigure: the implicit postConfigure runs BEFORE
@@ -168,12 +175,11 @@ stdenv.mkDerivation (finalAttrs: {
   buildInputs = [ stdenv.cc.cc.lib ];
   preBuild = ''
     readarray -d "" elfs < <(find node_modules/.pnpm -type f -perm -0100 \
-      \( -path '*/@esbuild+linux-*/bin/esbuild' -o -path '*/turbo-linux-*/bin/turbo' \) -print0)
+      -path '*/@esbuild+linux-*/bin/esbuild' -print0)
     for f in "''${elfs[@]}"; do autoPatchelf "$f"; done
   '';
 
   env = {
-    TURBO_TELEMETRY_DISABLED = "1";
     CI = "1";
     # Vite reads this in apps/web/vite.config.ts (`base`) at build time; the
     # patched client sources derive their router basepath + fetch bases from it.
@@ -183,12 +189,10 @@ stdenv.mkDerivation (finalAttrs: {
   buildPhase = ''
     runHook preBuild
 
-    # Build only the web SPA + server bundle; turbo pulls in the workspace
-    # packages they depend on transitively.
-    # --env-mode=loose: turbo 2.x strips undeclared env vars from tasks by
-    # default (strict mode), which would hide APP_BASE_PATH from `vite build`
-    # (→ base always "/"). Loose passes the full build env through to the tasks.
-    pnpm exec turbo run build --filter=web --filter=server --env-mode=loose
+    # Build only the web SPA + server bundle, as the Dockerfile does; Vite Task
+    # runs their dependsOn steps (pdf translations, capture helper) first.
+    # --no-cache: a one-shot sandbox build has nothing to reuse.
+    pnpm exec vp run --no-cache --filter web --filter server bundle
 
     # Brotli copies the server sends to browsers that accept br (as the Dockerfile).
     node tooling/docker/precompress.mjs apps/web/dist
@@ -210,29 +214,20 @@ stdenv.mkDerivation (finalAttrs: {
     # Runtime-only tree, as the Dockerfile's runtime-deps + runtime stages ship it.
     # The tsdown server bundle inlines the workspace packages and externalises its
     # npm deps, so it needs the server's PRODUCTION deps only, not the build
-    # workspace (next, wrangler, turbo, vite-plus, vitest, expo, … ~2 GiB).
-    # As the Dockerfile does: `turbo prune server` writes a workspace + lockfile
-    # holding only the server and its workspace deps, then `pnpm install --prod`
-    # there, from the same offline store pnpmConfigHook unpacked. (Expo/React
-    # Native, ~360 MB, still come along as optional peers the lockfile resolved
-    # for drizzle-orm (expo-sqlite) and @better-auth/infra (react-native), as in
-    # the Docker image; the server never loads them.) Then copy only what the
-    # server reads at run time:
-    # node_modules, apps/server/{package.json,node_modules,dist},
+    # workspace (next, wrangler, vite-plus, vitest, expo, … ~2 GiB).
+    # As the Dockerfile does (since 6.1.3): `pnpm --filter server deploy --prod`
+    # writes the server package with a self-contained production node_modules,
+    # from the same offline store pnpmConfigHook unpacked. Then copy only what
+    # the server reads at run time: apps/server/{package.json,node_modules,dist},
     # apps/web/{dist,dist-prerender} (located relative to the bundle) and
     # migrations/ (the boot-time migrator walks up to it, so it stays at the
     # package root).
-    pnpm exec turbo prune server --docker --out-dir "$NIX_BUILD_TOP/runtime"
-    pushd "$NIX_BUILD_TOP/runtime/json"
-    cp ../pnpm-lock.yaml .
-    pnpm install --offline --ignore-scripts --frozen-lockfile --prod
-    popd
+    pnpm --filter server deploy --prod --offline --ignore-scripts "$NIX_BUILD_TOP/runtime"
 
     root=$out/share/reactive-resume
     mkdir -p $root/apps/server $root/apps/web
-    cp -a "$NIX_BUILD_TOP/runtime/json/node_modules" $root/
     cp -a migrations package.json pnpm-lock.yaml pnpm-workspace.yaml $root/
-    cp -a "$NIX_BUILD_TOP"/runtime/json/apps/server/{package.json,node_modules} $root/apps/server/
+    cp -a "$NIX_BUILD_TOP"/runtime/{package.json,node_modules} $root/apps/server/
     cp -a apps/server/dist $root/apps/server/
     cp -a apps/web/dist apps/web/dist-prerender $root/apps/web/
 

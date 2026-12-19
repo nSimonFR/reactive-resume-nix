@@ -1,20 +1,26 @@
-name: aarch64 deps hash
+name: aarch64 build
 
-# The rpi5 consumer builds aarch64-linux, but renovate.yml runs on x86_64 and
-# only recomputes that slot. This check fetches the pnpm deps (the per-system
-# FOD) on a native arm64 runner, so a stale aarch64-linux hash fails the PR
-# instead of the rpi5 deploy. On a mismatch, copy the `got:` hash into the
+# The rpi5 consumer builds aarch64-linux under a URL sub-path, but renovate.yml
+# runs on x86_64, only recomputes that hash slot, and builds nothing. This check
+# builds the package the way nic-os does (aarch64, appBasePath set, so the
+# base-path patch applies) on a native arm64 runner, so a stale aarch64 hash, a
+# patch that no longer applies or an upstream build change fails the PR instead
+# of the rpi5 deploy. On a hash mismatch, copy the `got:` hash into the
 # aarch64-linux slot of package.nix.
 
 on:
   pull_request:
-    paths: ["package.nix", "flake.lock", ".github/workflows/aarch64-deps.yml"]
+    paths: ["package.nix", "flake.nix", "flake.lock", "patches/**", ".github/workflows/aarch64-deps.yml"]
   workflow_dispatch:
 
 jobs:
-  pnpm-deps:
+  build:
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: DeterminateSystems/nix-installer-action@main
-      - run: nix build -L .#packages.aarch64-linux.default.pnpmDeps
+      - name: Build the sub-path variant (as nic-os)
+        run: |
+          nix build -L --no-link --impure --expr \
+            '(builtins.getFlake (toString ./.)).packages.aarch64-linux.default.override { appBasePath = "/rxresume/"; }'
