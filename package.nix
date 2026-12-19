@@ -75,7 +75,7 @@ stdenv.mkDerivation (finalAttrs: {
   # GitHub x86_64 runner and a GitHub arm64 runner (nic-os CI), both through this
   # flake's pinned `nixpkgs-pnpm`, which consumers do not override — so the hash no
   # longer depends on the consumer's nixpkgs either. If a bump ever makes them
-  # differ again, compute aarch64 on the Pi: `bash ci/renovate-update.sh`.
+  # differ again, the aarch64-deps check fails with the right `got:` hash.
   pnpmDeps = pnpmPkgs.fetchPnpmDeps {
     inherit (finalAttrs) version src pnpmWorkspaces;
     # fetchPnpmDeps names the FOD from pname alone; without the version a stale
