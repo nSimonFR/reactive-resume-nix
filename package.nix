@@ -50,13 +50,13 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "reactive-resume";
-  version = "6.1.3";
+  version = "6.1.4";
 
   src = fetchFromGitHub {
     owner = "amruthpillai";
     repo = "reactive-resume";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-2GXLJgP8P4hUTTG90VDi876QbPYZ2L4UEZzbsX51P2A=";
+    hash = "sha256-mrNzdXSfN3dFgvJxPh1FTkJs76ll5j03cJYsRQJ1zRg=";
   };
 
   # Only these projects (and their workspace deps, the trailing `...`) are
@@ -89,7 +89,7 @@ stdenv.mkDerivation (finalAttrs: {
     pnpm_config_network_concurrency = "4";
     hash =
       {
-        x86_64-linux = "sha256-O3bPoZhi5hPU5q5PlOMHRBJo2l8KHc8F0tsknRTVDsc=";
+        x86_64-linux = "sha256-W0tQK3NxTGlNtVif9BBxy0BRUe5oJLcOVIDjltbie+Q=";
         aarch64-linux = "sha256-O3bPoZhi5hPU5q5PlOMHRBJo2l8KHc8F0tsknRTVDsc=";
       }
       .${stdenv.hostPlatform.system};
