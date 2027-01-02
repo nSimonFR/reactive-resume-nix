@@ -12,10 +12,10 @@ index 394fc35..2a6e895 100644
  	// A client's OpenID `ui_locales` (the mobile app sends its language) opens the sign-in pages in that language; the
  	// app keeps it, and a new account starts in it. Only a supported locale is passed on.
 diff --git a/apps/server/src/static/resume-card.ts b/apps/server/src/static/resume-card.ts
-index fb8befa..43b4722 100644
+index 5cccd68..798a67e 100644
 --- a/apps/server/src/static/resume-card.ts
 +++ b/apps/server/src/static/resume-card.ts
-@@ -27,7 +27,7 @@ function readableAddress(username: string, slug: string, card: { isPrimary: bool
+@@ -46,7 +46,7 @@ function readableAddress(username: string, slug: string, card: { isPrimary: bool
  	return `${new URL(env.APP_ALIAS_URL ?? env.APP_URL).host}${publicResumePath({ username, slug, isPrimary: card.isPrimary })}`;
  }
  
@@ -25,11 +25,11 @@ index fb8befa..43b4722 100644
  /**
   * `GET /cards/<username>/<slug>.png`: the web page's link preview, drawn in the resume's fonts and colour.
 diff --git a/apps/server/src/static/resume-page.ts b/apps/server/src/static/resume-page.ts
-index cb75004..42dd4a9 100644
+index 17fd421..c53dcc6 100644
 --- a/apps/server/src/static/resume-page.ts
 +++ b/apps/server/src/static/resume-page.ts
-@@ -20,7 +20,9 @@ import { mistypedAppPath } from "@reactive-resume/utils/app-paths";
- import { getPageLocale } from "./locale";
+@@ -20,7 +20,9 @@ import { getPageLocale } from "./locale";
+ import { createRenderCache } from "./render-cache";
  import { BASE_SECURITY_HEADERS, contentSecurityPolicy } from "./web";
  
 -const origin = () => new URL(env.APP_URL).origin;
@@ -39,7 +39,7 @@ index cb75004..42dd4a9 100644
  
  function html(body: string, status: number, headers: Record<string, string> = {}, script = WEB_PAGE_SCRIPT) {
  	return new Response(body, {
-@@ -133,7 +135,7 @@ export function movedResponse(
+@@ -130,7 +132,7 @@ export function movedResponse(
  	return new Response(null, {
  		status: permanent ? 301 : 302,
  		headers: {
@@ -48,7 +48,7 @@ index cb75004..42dd4a9 100644
  			"Cache-Control": "no-store",
  		},
  	});
-@@ -150,7 +152,7 @@ async function showPage(request: Request, match: ResumeMatch, trustedClient: str
+@@ -147,7 +149,7 @@ async function showPage(request: Request, match: ResumeMatch, trustedClient: str
  		if (appPath)
  			return new Response(null, {
  				status: 302,
@@ -57,7 +57,7 @@ index cb75004..42dd4a9 100644
  			});
  		return unavailableResponse(request, result.ownerResumeId);
  	}
-@@ -160,7 +162,7 @@ async function showPage(request: Request, match: ResumeMatch, trustedClient: str
+@@ -157,7 +159,7 @@ async function showPage(request: Request, match: ResumeMatch, trustedClient: str
  		const wrongPassword = new URL(request.url).searchParams.has("wrong-password");
  		// The address as the visitor reached it, so they can check the link; nothing about the owner shows yet.
  		const { pathname } = new URL(request.url);
@@ -66,7 +66,7 @@ index cb75004..42dd4a9 100644
  		return html(
  			renderPasswordDocument({
  				creditUrl: origin(),
-@@ -234,7 +236,8 @@ async function submitPassword(request: Request, match: ResumeMatch, trustedClien
+@@ -231,7 +233,8 @@ async function submitPassword(request: Request, match: ResumeMatch, trustedClien
  		options.customDomain || "id" in match
  			? "/"
  			: publicResumePath({ slug: "", ...match, isPrimary: "primary" in match });
@@ -77,10 +77,10 @@ index cb75004..42dd4a9 100644
  	return new Response(null, { status: 303, headers: responseHeaders });
  }
 diff --git a/apps/server/src/static/web.ts b/apps/server/src/static/web.ts
-index 29b6eb0..c506519 100644
+index de7f2bd..5c9f053 100644
 --- a/apps/server/src/static/web.ts
 +++ b/apps/server/src/static/web.ts
-@@ -419,7 +419,7 @@ export async function handleWebApp(request: Request, readFile: ReadWebFile = (pa
+@@ -470,7 +470,7 @@ export async function handleWebApp(
  
  	// The footer's "Templates" and old links: the gallery lives at /resume-templates. Old per-template previews stay gone.
  	if (pathname === "/templates" || pathname === "/templates/")
@@ -89,29 +89,29 @@ index 29b6eb0..c506519 100644
  
  	const headers = getFallbackResponseHeaders(pathname);
  	if (!headers)
-@@ -436,7 +436,7 @@ export async function handleWebApp(request: Request, readFile: ReadWebFile = (pa
- 	const prerendered = prerenderedPages[pathname];
- 	if (prerendered) {
- 		const { locale, requested } = getPageLocale(request) ?? { locale: defaultLocale, requested: false };
--		const origin = new URL(env.APP_URL).origin;
-+		const origin = env.APP_URL.replace(/\/+$/, "");
- 		// Without a prerendered page (a build that skipped it), the app shell titled for the page renders it in the browser.
- 		let textLocale: Locale = locale;
- 		const page = await readFile(`${prerenderRoot}/${prerendered.name}/${locale}.html`).catch(() => {
-@@ -446,7 +446,7 @@ export async function handleWebApp(request: Request, readFile: ReadWebFile = (pa
- 		});
- 		const meta = readPageMeta(page, prerendered.meta);
- 		const markup = createPageSeoMarkup({
--			canonicalUrl: new URL(pathname, env.APP_URL).toString(),
-+			canonicalUrl: `${env.APP_URL.replace(/\/+$/, "")}${pathname}`,
- 			locale,
- 			requested,
- 			...meta,
+@@ -497,7 +497,7 @@ export async function handleWebApp(
+ 		let prepared: ReturnType<typeof prepareHtml>;
+ 		let cacheable = !rewriteLinks;
+ 		if (prerendered) {
+-			const origin = new URL(env.APP_URL).origin;
++			const origin = env.APP_URL.replace(/\/+$/, "");
+ 			// Without a prerendered page (a build that skipped it), the app shell titled for the page renders it in the browser.
+ 			let textLocale: Locale = locale;
+ 			const page = await readFile(`${prerenderRoot}/${prerendered.name}/${locale}.html`).catch(async () => {
+@@ -508,7 +508,7 @@ export async function handleWebApp(
+ 			});
+ 			const meta = readPageMeta(page, prerendered.meta);
+ 			const markup = createPageSeoMarkup({
+-				canonicalUrl: new URL(pathname, env.APP_URL).toString(),
++				canonicalUrl: `${env.APP_URL.replace(/\/+$/, "")}${pathname}`,
+ 				locale,
+ 				requested,
+ 				...meta,
 diff --git a/apps/web/src/features/applications/components/attachment-preview.tsx b/apps/web/src/features/applications/components/attachment-preview.tsx
-index 6a0129f..0a97bda 100644
+index da36834..9b5929c 100644
 --- a/apps/web/src/features/applications/components/attachment-preview.tsx
 +++ b/apps/web/src/features/applications/components/attachment-preview.tsx
-@@ -42,7 +42,7 @@ export function AttachmentPreview({ source, name }: AttachmentPreviewProps) {
+@@ -43,7 +43,7 @@ export function AttachmentPreview({ source, name }: AttachmentPreviewProps) {
  				if (source.size > 10 * 1024 * 1024) throw new Error("PDF too large.");
  				bytes = new Uint8Array(await source.arrayBuffer());
  			} else {
@@ -157,6 +157,26 @@ index 01764ec..022549e 100644
  	} catch {
  		return url;
  	}
+diff --git a/apps/web/src/features/resume/share/public-preview.tsx b/apps/web/src/features/resume/share/public-preview.tsx
+index 8f84ef5..97267ad 100644
+--- a/apps/web/src/features/resume/share/public-preview.tsx
++++ b/apps/web/src/features/resume/share/public-preview.tsx
+@@ -16,13 +16,13 @@ async function renderPreview(data: ResumeData, hideContactDetails: boolean) {
+ 	if (hideContactDetails) removeContactDetails(visible);
+ 	const page = await renderResumeWebPage({
+ 		data: visible,
+-		imageUrl: webPageImageUrl(window.location.origin),
++		imageUrl: webPageImageUrl(`${window.location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, "")}`),
+ 		fontMirrorUrl: getFontMirrorUrl(),
+ 	});
+ 	const html = renderWebPageDocument({
+ 		page,
+ 		messages: webPageMessages(visible.metadata.page.locale),
+-		creditUrl: visible.metadata.web?.showCredit === false ? undefined : window.location.origin,
++		creditUrl: visible.metadata.web?.showCredit === false ? undefined : `${window.location.origin}${import.meta.env.BASE_URL}`,
+ 		css: visible.metadata.web?.css,
+ 	});
+ 	// The frame supplies the address bar. Keep the visitor's controls out of the preview.
 diff --git a/apps/web/src/features/resume/share/use-share-origin.ts b/apps/web/src/features/resume/share/use-share-origin.ts
 index 45fcddc..cfc0918 100644
 --- a/apps/web/src/features/resume/share/use-share-origin.ts
@@ -168,28 +188,6 @@ index 45fcddc..cfc0918 100644
 -	return aliasUrl ?? (typeof window === "undefined" ? "" : window.location.origin);
 +	return aliasUrl ?? (typeof window === "undefined" ? "" : `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, "")}`);
  }
-diff --git a/apps/web/src/features/resume/share/web-page-preview.tsx b/apps/web/src/features/resume/share/web-page-preview.tsx
-index 30eaf34..09bcb96 100644
---- a/apps/web/src/features/resume/share/web-page-preview.tsx
-+++ b/apps/web/src/features/resume/share/web-page-preview.tsx
-@@ -41,7 +41,7 @@ async function renderPreview(data: ResumeData, settings: PreviewSettings, fontMi
- 	}
- 	const page = await renderResumeWebPage({
- 		data: visible,
--		imageUrl: webPageImageUrl(window.location.origin),
-+		imageUrl: webPageImageUrl(`${window.location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, "")}`),
- 		fontMirrorUrl,
- 	});
- 	return renderWebPageDocument({
-@@ -50,7 +50,7 @@ async function renderPreview(data: ResumeData, settings: PreviewSettings, fontMi
- 		// The preview is inert (no scripts, no requests); these only decide which controls show.
- 		downloadUrl: settings.showDownloadButtons ? "#" : undefined,
- 		wordDownloadUrl: settings.allowWordDownload ? "#" : undefined,
--		creditUrl: data.metadata.web?.showCredit === false ? undefined : window.location.origin,
-+		creditUrl: data.metadata.web?.showCredit === false ? undefined : `${window.location.origin}${import.meta.env.BASE_URL}`,
- 		css: data.metadata.web?.css,
- 		// The visitor's bar would look live here (Copy link, Download PDF); the frame names the address instead.
- 	}).replace(
 diff --git a/apps/web/src/features/settings/ai/api-keys.tsx b/apps/web/src/features/settings/ai/api-keys.tsx
 index b0e1022..f8974c3 100644
 --- a/apps/web/src/features/settings/ai/api-keys.tsx
@@ -238,7 +236,7 @@ index e2107b8..6c8fa11 100644
  		}),
  		oauthProviderClient(),
 diff --git a/apps/web/src/libs/orpc/client.ts b/apps/web/src/libs/orpc/client.ts
-index 2ec0b4d..85a98d9 100644
+index 08ce999..c207d2e 100644
 --- a/apps/web/src/libs/orpc/client.ts
 +++ b/apps/web/src/libs/orpc/client.ts
 @@ -26,7 +26,7 @@ export type ClientContext = {
@@ -251,7 +249,7 @@ index 2ec0b4d..85a98d9 100644
  const headers = ({ context }: { context: ClientContext }) => ({
  	...(context.accountId ? { "x-account-id": context.accountId } : {}),
 diff --git a/apps/web/src/libs/orpc/fetch.ts b/apps/web/src/libs/orpc/fetch.ts
-index ff1084a..813f7be 100644
+index cbf337a..6936798 100644
 --- a/apps/web/src/libs/orpc/fetch.ts
 +++ b/apps/web/src/libs/orpc/fetch.ts
 @@ -40,7 +40,7 @@ export async function rpcFetch(
@@ -264,11 +262,11 @@ index ff1084a..813f7be 100644
  		credentials: "include",
  		signal: request.signal,
 diff --git a/apps/web/src/router.tsx b/apps/web/src/router.tsx
-index f1ba653..0b3f182 100644
+index 6dac28d..37edeb7 100644
 --- a/apps/web/src/router.tsx
 +++ b/apps/web/src/router.tsx
-@@ -30,6 +30,7 @@ export const getRouter = async () => {
- 	const { theme, locale, session, flags } = await loadRootContext(queryClient);
+@@ -37,6 +37,7 @@ export const getRouter = () => {
+ 	}
  
  	const router = createRouter({
 +		basepath: (import.meta.env.BASE_URL || "/").replace(/\/+$/, "") || "/",
@@ -276,7 +274,7 @@ index f1ba653..0b3f182 100644
  		scrollRestoration: true,
  		defaultStructuralSharing: true,
 diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
-index d05756e..9bbce4f 100644
+index 938d397..a561c63 100644
 --- a/apps/web/vite.config.ts
 +++ b/apps/web/vite.config.ts
 @@ -1,5 +1,5 @@
@@ -286,7 +284,7 @@ index d05756e..9bbce4f 100644
  import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
  import { fileURLToPath, pathToFileURL } from "node:url";
  import { lingui } from "@lingui/vite-plugin";
-@@ -41,7 +41,7 @@ async function prerenderPages() {
+@@ -50,7 +50,7 @@ async function prerenderPages() {
  		.map((prefix) => {
  			const asset = assets.find((name) => name.startsWith(prefix) && name.endsWith(".woff2"));
  			if (!asset) throw new Error(`Missing marketing font: ${prefix}`);
@@ -295,9 +293,9 @@ index d05756e..9bbce4f 100644
  		})
  		.join("");
  
-@@ -160,7 +160,31 @@ const serverProxy = serverPaths.reduce(
- 	{} as Record<string, ProxyOptions>,
- );
+@@ -182,7 +182,31 @@ const matches =
+ 	};
+ const sharedModules = (name: string, ...patterns: RegExp[]) => ({ name, minShareCount: 2, test: matches(...patterns) });
  
 +// Served under a URL sub-path (reactive-resume-nix appBasePath). "/" = the web root.
 +const base = process.env.APP_BASE_PATH || "/";
@@ -327,19 +325,19 @@ index d05756e..9bbce4f 100644
  	run: {
  		tasks: {
  			bundle: {
-@@ -253,6 +277,7 @@ export default defineConfig({
+@@ -400,6 +424,7 @@ export default defineConfig({
  	},
  
  	plugins: [
 +		basePathPlugin(),
+ 		catalogs.plugin,
  		phosphorWeightsPlugin(),
  		{
- 			name: "cloudflare-rocket-loader-bootstrap",
 diff --git a/packages/api/src/features/career/jobs.ts b/packages/api/src/features/career/jobs.ts
-index a26b1a4..432d979 100644
+index b16f6cd..ca36451 100644
 --- a/packages/api/src/features/career/jobs.ts
 +++ b/packages/api/src/features/career/jobs.ts
-@@ -866,7 +866,7 @@ async function sendPendingEmail() {
+@@ -890,7 +890,7 @@ async function sendPendingEmail() {
  				to: owner.email,
  				subject: noticeText(notification.notice).title,
  				text: "You have a career update in Reactive Resume.",
@@ -375,10 +373,10 @@ index 68fc25a..dc8fdf4 100644
  	return url.href;
  }
 diff --git a/packages/api/src/features/storage/service.ts b/packages/api/src/features/storage/service.ts
-index 1f083dd..a40a499 100644
+index 01458d6..ce3f153 100644
 --- a/packages/api/src/features/storage/service.ts
 +++ b/packages/api/src/features/storage/service.ts
-@@ -82,7 +82,7 @@ function buildFileKey(userId: string, contentType: string): string {
+@@ -75,7 +75,7 @@ function buildFileKey(userId: string, contentType: string): string {
  function buildPublicUrl(path: string): string {
  	const normalizedPath = path.startsWith("/") ? path : `/${path}`;
  	const apiPath = normalizedPath.startsWith("/api/") ? normalizedPath : `/api${normalizedPath}`;
@@ -388,11 +386,11 @@ index 1f083dd..a40a499 100644
  
  export function inferContentType(filename: string): string {
 diff --git a/packages/auth/src/config.ts b/packages/auth/src/config.ts
-index ea313ac..6da87c8 100644
+index aa728a0..78e8e38 100644
 --- a/packages/auth/src/config.ts
 +++ b/packages/auth/src/config.ts
-@@ -823,7 +823,8 @@ const getAuthConfig = () => {
- 
+@@ -813,7 +813,8 @@ const getAuthConfig = () => {
+ 	// Drizzle owns migrations and provides the adapter. The minimal entry omits Kysely.
  	return betterAuth({
  		appName: "Reactive Resume",
 -		baseURL: authBaseUrl,
@@ -402,10 +400,10 @@ index ea313ac..6da87c8 100644
  
  		database: drizzleAdapter(db, { schema, provider: "pg" }),
 diff --git a/packages/mcp/src/parity.ts b/packages/mcp/src/parity.ts
-index 27804a8..65a76f1 100644
+index c3acec6..3c97e4c 100644
 --- a/packages/mcp/src/parity.ts
 +++ b/packages/mcp/src/parity.ts
-@@ -439,8 +439,7 @@ export function registerParityTools(
+@@ -440,8 +440,7 @@ export function registerParityTools(
  					await (path.endsWith(".resume") ? client.resume.getById({ id }) : client.coverLetters.getById({ id }));
  					const collection = path.endsWith(".resume") ? "resumes" : "cover-letters";
  					const url = new URL(
@@ -415,7 +413,7 @@ index 27804a8..65a76f1 100644
  					);
  					if (words) for (const [key, value] of Object.entries(words)) url.searchParams.set(`words[${key}]`, value);
  					return json({ url: url.toString(), requiresAuthentication: true });
-@@ -490,13 +489,13 @@ export function registerParityTools(
+@@ -491,13 +490,13 @@ export function registerParityTools(
  		if (!meta) throw new Error(`Missing browser workflow contract: ${path}`);
  		server.registerTool(name, meta, (input) =>
  			json({
@@ -432,10 +430,10 @@ index 27804a8..65a76f1 100644
  	);
  }
 diff --git a/packages/pdf/src/forme/images.node.ts b/packages/pdf/src/forme/images.node.ts
-index 4e13a4d..d2d8e09 100644
+index 5140bd3..875fac6 100644
 --- a/packages/pdf/src/forme/images.node.ts
 +++ b/packages/pdf/src/forme/images.node.ts
-@@ -18,11 +18,15 @@ export function readServerImage(
+@@ -21,11 +21,15 @@ export function readServerImage(
  ): Promise<Uint8Array> {
  	if (/^data:image\/(?:png|jpeg|webp);base64,/i.test(source)) return readImageBytes(source);
  	// The app stores its own pictures as root-relative paths ("/uploads/..."), which belong to the upload origin.
@@ -453,7 +451,7 @@ index 4e13a4d..d2d8e09 100644
  		!url.search;
  	if (
  		!/^https?:$/.test(url.protocol) ||
-@@ -32,7 +36,7 @@ export function readServerImage(
+@@ -35,7 +39,7 @@ export function readServerImage(
  	)
  		return Promise.reject(new Error("Private or invalid image URL refused"));
  	signal.throwIfAborted();
